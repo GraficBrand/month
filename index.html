@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Primer Mes Amor</title>
+    <style>
+        :root {
+            --neon-pink: #ff007f;
+            --neon-glow: 0 0 10px #ff007f, 0 0 20px #ff007f, 0 0 40px #ff007f;
+            --envelope-color: #ff4d6d;
+            --envelope-dark: #e63946;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* --- CONTENEDOR DE LA CARTA --- */
+        .envelope-wrapper {
+            position: relative;
+            width: 250px;
+            height: 180px;
+            background: var(--envelope-color);
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+        }
+
+        /* El frente del sobre (triángulos laterales y abajo) */
+        .envelope-wrapper::after {
+            content: "";
+            position: absolute;
+            z-index: 5;
+            width: 0; height: 0;
+            border-top: 90px solid transparent;
+            border-left: 125px solid #ff758f;
+            border-right: 125px solid #ff758f;
+            border-bottom: 90px solid #ff758f;
+            bottom: 0;
+            border-radius: 0 0 10px 10px;
+        }
+
+        /* La solapa de arriba */
+        .flap {
+            position: absolute;
+            top: 0;
+            width: 0; height: 0;
+            border-top: 100px solid var(--envelope-dark);
+            border-left: 125px solid transparent;
+            border-right: 125px solid transparent;
+            transform-origin: top;
+            transition: transform 0.5s ease-in-out;
+            z-index: 6;
+        }
+
+        /* La nota escondida */
+        .letter {
+            position: absolute;
+            bottom: 10px;
+            width: 220px;
+            height: 150px;
+            background: #fff;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: transform 0.6s ease-in-out, height 0.6s;
+            text-align: center;
+            color: #333;
+            border-radius: 5px;
+            z-index: 2; /* Debajo de la solapa y el frente */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* --- ESTADO ABIERTO --- */
+        .envelope-wrapper.open .flap {
+            transform: rotateX(180deg);
+            z-index: 1; /* Pasa atrás de la carta */
+        }
+
+        .envelope-wrapper.open .letter {
+            transform: translateY(-130px);
+            height: 250px;
+            z-index: 4; /* Sube por encima de la solapa abierta */
+            box-shadow: 0 0 20px rgba(255,255,255,0.4);
+        }
+
+        /* --- TEXTO PALPITANTE NEÓN --- */
+        .te-amo {
+            position: absolute;
+            top: 15%;
+            font-size: 4rem;
+            color: var(--neon-pink);
+            text-shadow: var(--neon-glow);
+            font-weight: bold;
+            animation: pulse 1.2s infinite;
+            z-index: 5;
+            user-select: none;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.15); opacity: 1; text-shadow: 0 0 30px #ff007f, 0 0 50px #ff007f; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+
+        .instruction {
+            margin-top: 40px;
+            color: white;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            z-index: 10;
+            text-transform: uppercase;
+            animation: fade 2s infinite;
+        }
+
+        @keyframes fade { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="te-amo">TE AMO</div>
+
+    <div class="envelope-wrapper" onclick="this.classList.toggle('open')">
+        <div class="flap"></div>
+        <div class="letter">
+            <h3 style="color: #e63946; margin: 0;">¡Feliz 1er Mes!</h3>
+            <p style="font-size: 14px; line-height: 1.5;">
+                Eres lo más bonito que ha llegado a mi vida. Gracias por estos primeros 30 días llenos de risas y amor. ¡Por muchos meses más! 💖🌹
+            </p>
+            <span style="font-size: 20px;">🌹🌷⚜️</span>
+        </div>
+    </div>
+
+    <div class="instruction">Haz click para abrir</div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        // Lluvia de flores y corazones + "TE AMO"
+        const items = ["❤️", "💖", "🌹", "🌷", "⚜️", "TE AMO"];
+
+        class Particle {
+            constructor(x, y, isFirework, color) {
+                this.x = x;
+                this.y = y;
+                this.isFirework = isFirework;
+                // Si es fuegos artificiales, solo corazones. Si es lluvia, de todo.
+                this.char = isFirework ? "❤" : items[Math.floor(Math.random() * items.length)];
+                this.size = isFirework ? (Math.random() * 15 + 10) : (Math.random() * 20 + 10);
+                this.speedY = isFirework ? (Math.random() * 6 - 3) : (Math.random() * 2 + 1);
+                this.speedX = isFirework ? (Math.random() * 6 - 3) : (Math.random() * 2 - 1);
+                this.life = 100;
+                this.color = color || "white";
+            }
+
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                if (this.isFirework) {
+                    this.life -= 1.8;
+                } else if (this.y > canvas.height) {
+                    this.y = -50;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.fillStyle = this.color;
+                ctx.font = `${this.size}px Arial`;
+                if (this.isFirework) {
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = this.color;
+                }
+                ctx.fillText(this.char, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        function createFirework() {
+            const x = Math.random() * canvas.width;
+            const y = Math.random() * (canvas.height * 0.6);
+            const colors = ["#ff007f", "#00f3ff", "#ff00ff", "#ffeb3b", "#ff4d6d"];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            for (let i = 0; i < 25; i++) {
+                particles.push(new Particle(x, y, true, color));
+            }
+        }
+
+        function init() {
+            for (let i = 0; i < 60; i++) {
+                particles.push(new Particle(Math.random() * canvas.width, Math.random() * canvas.height, false, "#fff"));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.2)'; // Estela para los fuegos artificiales
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if (Math.random() < 0.04) createFirework();
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        init();
+        animate();
+    </script>
+</body>
+</html>
